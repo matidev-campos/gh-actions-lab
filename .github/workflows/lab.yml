@@ -1,0 +1,45 @@
+name: GitHub Actions Lab - Mission 1
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Modo de ejecución del generador"
+        required: true
+        default: "chill"
+        type: choice
+        options:
+          - chill
+          - intense
+          - fail-test
+      iterations:
+        description: "Cantidad de planes a mostrar"
+        required: false
+        default: "2"
+        type: string
+
+jobs:
+  run-lab:
+    runs-on: ubuntu-latest
+    env:
+      TARGET_ENV: lab-sandbox
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run generator script
+        env:
+          MODE: ${{ inputs.mode || 'chill' }}
+          ITERATIONS: ${{ inputs.iterations || '2' }}
+        run: python src/generator.py
+
+      - name: Publish report to Step Summary
+        run: cat output/report.md >> "$GITHUB_STEP_SUMMARY"
