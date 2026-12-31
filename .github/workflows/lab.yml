@@ -1,19 +1,15 @@
-name: GitHub Actions Lab - Mission 1
+name: GitHub Actions Lab - Mission 2
 
 on:
   pull_request:
     branches: [main]
   workflow_dispatch:
     inputs:
-      mode:
-        description: "Modo de ejecución del generador"
+      target_env:
+        description: "Entorno objetivo"
         required: true
-        default: "chill"
-        type: choice
-        options:
-          - chill
-          - intense
-          - fail-test
+        default: "lab-sandbox"
+        type: string
       iterations:
         description: "Cantidad de planes a mostrar"
         required: false
@@ -21,10 +17,12 @@ on:
         type: string
 
 jobs:
-  run-lab:
+  build-and-check:
     runs-on: ubuntu-latest
-    env:
-      TARGET_ENV: lab-sandbox
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: ["chill", "intense", "fail-test"]
 
     steps:
       - name: Checkout repository
@@ -37,9 +35,19 @@ jobs:
 
       - name: Run generator script
         env:
-          MODE: ${{ inputs.mode || 'chill' }}
+          MODE: ${{ matrix.scenario }}
+          TARGET_ENV: ${{ inputs.target_env || 'lab-sandbox' }}
           ITERATIONS: ${{ inputs.iterations || '2' }}
         run: python src/generator.py
 
       - name: Publish report to Step Summary
+        if: success()
         run: cat output/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: report-${{ matrix.scenario }}
+          path: output/report.md
+          retention-days: 7
