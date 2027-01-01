@@ -1,0 +1,47 @@
+name: Run Lineup Generator
+description: Restores dependency cache, runs src/generator.py, and exposes the report path
+
+inputs:
+  mode:
+    description: "Modo del generador (chill, intense, fail-test)"
+    required: true
+    default: "chill"
+  target-env:
+    description: "Entorno objetivo"
+    required: true
+    default: "lab-sandbox"
+  iterations:
+    description: "Cantidad de planes"
+    required: true
+    default: "2"
+
+outputs:
+  report-path:
+    description: "Ruta del reporte Markdown generado"
+    value: ${{ steps.generate.outputs.report_path }}
+  cache-hit:
+    description: "Indica si hubo cache hit exacto"
+    value: ${{ steps.cache-deps.outputs.cache-hit }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Cache Python pip dependencies
+      id: cache-deps
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/pip
+        key: ${{ runner.os }}-pip-${{ hashFiles('**/requirements*.txt') || 'no-reqs' }}
+        restore-keys: |
+          ${{ runner.os }}-pip-
+
+    - name: Run generator script
+      id: generate
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        TARGET_ENV: ${{ inputs.target-env }}
+        ITERATIONS: ${{ inputs.iterations }}
+      run: |
+        python src/generator.py
+        echo "report_path=output/report.md" >> "$GITHUB_OUTPUT"

@@ -1,4 +1,4 @@
-name: GitHub Actions Lab - Mission 2
+name: GitHub Actions Lab - Mission 3
 
 on:
   pull_request:
@@ -33,21 +33,28 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run generator script
-        env:
-          MODE: ${{ matrix.scenario }}
-          TARGET_ENV: ${{ inputs.target_env || 'lab-sandbox' }}
-          ITERATIONS: ${{ inputs.iterations || '2' }}
-        run: python src/generator.py
+      - name: Run generator composite action
+        id: generator
+        uses: ./.github/actions/run-generator
+        with:
+          mode: ${{ matrix.scenario }}
+          target-env: ${{ inputs.target_env || 'lab-sandbox' }}
+          iterations: ${{ inputs.iterations || '2' }}
+
+      - name: Show composite action outputs
+        if: success()
+        run: |
+          echo "Report generated at: ${{ steps.generator.outputs.report-path }}"
+          echo "Cache hit status: ${{ steps.generator.outputs.cache-hit }}"
 
       - name: Publish report to Step Summary
         if: success()
-        run: cat output/report.md >> "$GITHUB_STEP_SUMMARY"
+        run: cat "${{ steps.generator.outputs.report-path }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload report artifact
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: report-${{ matrix.scenario }}
-          path: output/report.md
+          path: ${{ steps.generator.outputs.report-path }}
           retention-days: 7
