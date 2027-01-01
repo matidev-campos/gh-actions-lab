@@ -43,5 +43,7 @@ runs:
         TARGET_ENV: ${{ inputs.target-env }}
         ITERATIONS: ${{ inputs.iterations }}
       run: |
+        mkdir -p ~/.cache/pip
+        echo "pip-cache-demo-${MODE}" > ~/.cache/pip/sample-package.whl
         python src/generator.py
         echo "report_path=output/report.md" >> "$GITHUB_OUTPUT"
